@@ -43,7 +43,7 @@ jobs:
         with:
           lfs: true
 
-      # Git contains the Windows libraries only in release tags, so build them here.
+      # The Windows libraries are only in the release archive, not in Git, so build them here.
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
