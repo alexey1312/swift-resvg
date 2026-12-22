@@ -3,7 +3,7 @@
     "artifacts": {
         "CResvg": {
             "type": "staticLibrary",
-            "version": "0.45.1",
+            "version": "0.51.0",
             "variants": [
                 {
                     "path": "macos-universal/libresvg.a",

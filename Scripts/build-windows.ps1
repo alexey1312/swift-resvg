@@ -1,8 +1,8 @@
 # Build resvg static libraries for Windows (x86_64 + aarch64 MSVC)
 #
 # Usage:
-#   .\Scripts\build-windows.ps1                  # Build current version (0.45.1)
-#   .\Scripts\build-windows.ps1 -ResvgVersion 0.46.0  # Build specific version
+#   .\Scripts\build-windows.ps1                  # Build current version (0.51.0)
+#   .\Scripts\build-windows.ps1 -ResvgVersion 0.51.0  # Build specific version
 #
 # Requirements:
 #   - Rust toolchain with targets: x86_64-pc-windows-msvc, aarch64-pc-windows-msvc
@@ -14,7 +14,7 @@
 #   resvg.artifactbundle/windows-aarch64/libresvg.lib  (compat copy for Swift 6.2 local builds)
 
 param(
-    [string]$ResvgVersion = "0.45.1"
+    [string]$ResvgVersion = "0.51.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,7 +34,7 @@ New-Item -ItemType Directory -Path $BuildDir -Force | Out-Null
 
 Write-Host "Cloning resvg v$ResvgVersion..."
 git clone --depth 1 --branch "v$ResvgVersion" `
-    https://github.com/RazrFalcon/resvg.git "$BuildDir\resvg"
+    https://github.com/linebender/resvg.git "$BuildDir\resvg"
 
 #######################################
 # Apply patch: Add SVG export functions
@@ -59,7 +59,7 @@ use std::ffi::CString;
 /// - clip-path elements are resolved
 ///
 /// Returns NULL on error. Must be freed via `resvg_svg_string_destroy`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_tree_to_svg(
     tree: *const resvg_render_tree,
     len: *mut usize,
@@ -80,7 +80,7 @@ pub extern "C" fn resvg_tree_to_svg(
 }
 
 /// Frees SVG string allocated by `resvg_tree_to_svg`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_svg_string_destroy(svg: *mut std::os::raw::c_char) {
     if !svg.is_null() {
         unsafe { let _ = CString::from_raw(svg); }
@@ -181,6 +181,7 @@ pub enum resvg_blend_mode {
     RESVG_BLEND_SATURATION = 13,
     RESVG_BLEND_COLOR = 14,
     RESVG_BLEND_LUMINOSITY = 15,
+    RESVG_BLEND_PLUS_LIGHTER = 16,
 }
 
 /// Spread method enumeration
@@ -242,7 +243,7 @@ pub struct resvg_path_segment {
 
 /// Returns the root group of the render tree.
 /// The returned pointer is valid as long as the tree is alive.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_tree_root(tree: *const resvg_render_tree) -> *const usvg::Group {
     if tree.is_null() {
         return std::ptr::null();
@@ -252,7 +253,7 @@ pub extern "C" fn resvg_tree_root(tree: *const resvg_render_tree) -> *const usvg
 }
 
 /// Returns the number of children in a group.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_children_count(group: *const usvg::Group) -> usize {
     if group.is_null() {
         return 0;
@@ -263,7 +264,7 @@ pub extern "C" fn resvg_group_children_count(group: *const usvg::Group) -> usize
 
 /// Returns a child node at the given index.
 /// Returns NULL if index is out of bounds.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_child_at(group: *const usvg::Group, index: usize) -> *const usvg::Node {
     if group.is_null() {
         return std::ptr::null();
@@ -273,7 +274,7 @@ pub extern "C" fn resvg_group_child_at(group: *const usvg::Group, index: usize) 
 }
 
 /// Returns the type of a node.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_node_get_type(node: *const usvg::Node) -> resvg_node_type {
     if node.is_null() {
         return resvg_node_type::RESVG_NODE_GROUP;
@@ -288,7 +289,7 @@ pub extern "C" fn resvg_node_get_type(node: *const usvg::Node) -> resvg_node_typ
 }
 
 /// Casts a node to a group. Returns NULL if the node is not a group.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_node_as_group(node: *const usvg::Node) -> *const usvg::Group {
     if node.is_null() {
         return std::ptr::null();
@@ -301,7 +302,7 @@ pub extern "C" fn resvg_node_as_group(node: *const usvg::Node) -> *const usvg::G
 }
 
 /// Casts a node to a path. Returns NULL if the node is not a path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_node_as_path(node: *const usvg::Node) -> *const usvg::Path {
     if node.is_null() {
         return std::ptr::null();
@@ -314,7 +315,7 @@ pub extern "C" fn resvg_node_as_path(node: *const usvg::Node) -> *const usvg::Pa
 }
 
 /// Casts a node to an image. Returns NULL if the node is not an image.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_node_as_image(node: *const usvg::Node) -> *const usvg::Image {
     if node.is_null() {
         return std::ptr::null();
@@ -327,7 +328,7 @@ pub extern "C" fn resvg_node_as_image(node: *const usvg::Node) -> *const usvg::I
 }
 
 /// Casts a node to text. Returns NULL if the node is not text.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_node_as_text(node: *const usvg::Node) -> *const usvg::Text {
     if node.is_null() {
         return std::ptr::null();
@@ -345,7 +346,7 @@ pub extern "C" fn resvg_node_as_text(node: *const usvg::Node) -> *const usvg::Te
 
 /// Returns the ID of a group. Returns the length in `len`.
 /// The returned pointer is valid as long as the tree is alive.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_id(group: *const usvg::Group, len: *mut usize) -> *const std::os::raw::c_char {
     if group.is_null() || len.is_null() {
         return std::ptr::null();
@@ -357,7 +358,7 @@ pub extern "C" fn resvg_group_id(group: *const usvg::Group, len: *mut usize) -> 
 }
 
 /// Returns the relative transform of a group.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_transform(group: *const usvg::Group) -> resvg_transform {
     if group.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -368,7 +369,7 @@ pub extern "C" fn resvg_group_transform(group: *const usvg::Group) -> resvg_tran
 }
 
 /// Returns the absolute transform of a group (including all ancestors).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_abs_transform(group: *const usvg::Group) -> resvg_transform {
     if group.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -379,7 +380,7 @@ pub extern "C" fn resvg_group_abs_transform(group: *const usvg::Group) -> resvg_
 }
 
 /// Returns the opacity of a group.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_opacity(group: *const usvg::Group) -> f32 {
     if group.is_null() {
         return 1.0;
@@ -389,7 +390,7 @@ pub extern "C" fn resvg_group_opacity(group: *const usvg::Group) -> f32 {
 }
 
 /// Returns the blend mode of a group.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_blend_mode(group: *const usvg::Group) -> resvg_blend_mode {
     if group.is_null() {
         return resvg_blend_mode::RESVG_BLEND_NORMAL;
@@ -412,11 +413,12 @@ pub extern "C" fn resvg_group_blend_mode(group: *const usvg::Group) -> resvg_ble
         usvg::BlendMode::Saturation => resvg_blend_mode::RESVG_BLEND_SATURATION,
         usvg::BlendMode::Color => resvg_blend_mode::RESVG_BLEND_COLOR,
         usvg::BlendMode::Luminosity => resvg_blend_mode::RESVG_BLEND_LUMINOSITY,
+        usvg::BlendMode::PlusLighter => resvg_blend_mode::RESVG_BLEND_PLUS_LIGHTER,
     }
 }
 
 /// Returns true if the group has a mask.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_has_mask(group: *const usvg::Group) -> bool {
     if group.is_null() {
         return false;
@@ -426,7 +428,7 @@ pub extern "C" fn resvg_group_has_mask(group: *const usvg::Group) -> bool {
 }
 
 /// Returns true if the group has a clip path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_has_clip_path(group: *const usvg::Group) -> bool {
     if group.is_null() {
         return false;
@@ -436,7 +438,7 @@ pub extern "C" fn resvg_group_has_clip_path(group: *const usvg::Group) -> bool {
 }
 
 /// Returns true if the group is isolated.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_isolate(group: *const usvg::Group) -> bool {
     if group.is_null() {
         return false;
@@ -450,7 +452,7 @@ pub extern "C" fn resvg_group_isolate(group: *const usvg::Group) -> bool {
 // -----------------------------------------------------------------------------
 
 /// Returns the mask of a group. Returns NULL if the group has no mask.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_mask(group: *const usvg::Group) -> *const usvg::Mask {
     if group.is_null() {
         return std::ptr::null();
@@ -460,7 +462,7 @@ pub extern "C" fn resvg_group_mask(group: *const usvg::Group) -> *const usvg::Ma
 }
 
 /// Returns the ID of a mask.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_mask_id(mask: *const usvg::Mask, len: *mut usize) -> *const std::os::raw::c_char {
     if mask.is_null() || len.is_null() {
         return std::ptr::null();
@@ -472,7 +474,7 @@ pub extern "C" fn resvg_mask_id(mask: *const usvg::Mask, len: *mut usize) -> *co
 }
 
 /// Returns the bounding rect of a mask.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_mask_rect(mask: *const usvg::Mask) -> resvg_rect {
     if mask.is_null() {
         return resvg_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
@@ -483,7 +485,7 @@ pub extern "C" fn resvg_mask_rect(mask: *const usvg::Mask) -> resvg_rect {
 }
 
 /// Returns the type of a mask (luminance or alpha).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_mask_kind(mask: *const usvg::Mask) -> resvg_mask_type {
     if mask.is_null() {
         return resvg_mask_type::RESVG_MASK_LUMINANCE;
@@ -496,7 +498,7 @@ pub extern "C" fn resvg_mask_kind(mask: *const usvg::Mask) -> resvg_mask_type {
 }
 
 /// Returns the root group of a mask's content.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_mask_root(mask: *const usvg::Mask) -> *const usvg::Group {
     if mask.is_null() {
         return std::ptr::null();
@@ -506,7 +508,7 @@ pub extern "C" fn resvg_mask_root(mask: *const usvg::Mask) -> *const usvg::Group
 }
 
 /// Returns the nested mask of a mask. Returns NULL if there is no nested mask.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_mask_mask(mask: *const usvg::Mask) -> *const usvg::Mask {
     if mask.is_null() {
         return std::ptr::null();
@@ -520,7 +522,7 @@ pub extern "C" fn resvg_mask_mask(mask: *const usvg::Mask) -> *const usvg::Mask 
 // -----------------------------------------------------------------------------
 
 /// Returns the clip path of a group. Returns NULL if the group has no clip path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_group_clip_path(group: *const usvg::Group) -> *const usvg::ClipPath {
     if group.is_null() {
         return std::ptr::null();
@@ -530,7 +532,7 @@ pub extern "C" fn resvg_group_clip_path(group: *const usvg::Group) -> *const usv
 }
 
 /// Returns the ID of a clip path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_clip_path_id(clip: *const usvg::ClipPath, len: *mut usize) -> *const std::os::raw::c_char {
     if clip.is_null() || len.is_null() {
         return std::ptr::null();
@@ -542,7 +544,7 @@ pub extern "C" fn resvg_clip_path_id(clip: *const usvg::ClipPath, len: *mut usiz
 }
 
 /// Returns the transform of a clip path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_clip_path_transform(clip: *const usvg::ClipPath) -> resvg_transform {
     if clip.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -553,7 +555,7 @@ pub extern "C" fn resvg_clip_path_transform(clip: *const usvg::ClipPath) -> resv
 }
 
 /// Returns the root group of a clip path's content.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_clip_path_root(clip: *const usvg::ClipPath) -> *const usvg::Group {
     if clip.is_null() {
         return std::ptr::null();
@@ -567,7 +569,7 @@ pub extern "C" fn resvg_clip_path_root(clip: *const usvg::ClipPath) -> *const us
 // -----------------------------------------------------------------------------
 
 /// Returns the ID of a path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_id(path: *const usvg::Path, len: *mut usize) -> *const std::os::raw::c_char {
     if path.is_null() || len.is_null() {
         return std::ptr::null();
@@ -579,7 +581,7 @@ pub extern "C" fn resvg_path_id(path: *const usvg::Path, len: *mut usize) -> *co
 }
 
 /// Returns the transform of a path (same as abs_transform for paths).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_transform(path: *const usvg::Path) -> resvg_transform {
     if path.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -590,7 +592,7 @@ pub extern "C" fn resvg_path_transform(path: *const usvg::Path) -> resvg_transfo
 }
 
 /// Returns the absolute transform of a path.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_abs_transform(path: *const usvg::Path) -> resvg_transform {
     if path.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -601,7 +603,7 @@ pub extern "C" fn resvg_path_abs_transform(path: *const usvg::Path) -> resvg_tra
 }
 
 /// Returns true if the path is visible.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_is_visible(path: *const usvg::Path) -> bool {
     if path.is_null() {
         return false;
@@ -611,7 +613,7 @@ pub extern "C" fn resvg_path_is_visible(path: *const usvg::Path) -> bool {
 }
 
 /// Returns the number of segments in a path's data.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_data_len(path: *const usvg::Path) -> usize {
     if path.is_null() {
         return 0;
@@ -622,7 +624,7 @@ pub extern "C" fn resvg_path_data_len(path: *const usvg::Path) -> usize {
 
 /// Returns a path segment at the given index.
 /// Returns false if the index is out of bounds.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_data_segment(
     path: *const usvg::Path,
     index: usize,
@@ -721,7 +723,7 @@ pub extern "C" fn resvg_path_data_segment(
 }
 
 /// Returns true if the path has a fill.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_has_fill(path: *const usvg::Path) -> bool {
     if path.is_null() {
         return false;
@@ -731,7 +733,7 @@ pub extern "C" fn resvg_path_has_fill(path: *const usvg::Path) -> bool {
 }
 
 /// Returns true if the path has a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_has_stroke(path: *const usvg::Path) -> bool {
     if path.is_null() {
         return false;
@@ -741,7 +743,7 @@ pub extern "C" fn resvg_path_has_stroke(path: *const usvg::Path) -> bool {
 }
 
 /// Returns the fill of a path. Returns NULL if the path has no fill.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_fill(path: *const usvg::Path) -> *const usvg::Fill {
     if path.is_null() {
         return std::ptr::null();
@@ -751,7 +753,7 @@ pub extern "C" fn resvg_path_fill(path: *const usvg::Path) -> *const usvg::Fill 
 }
 
 /// Returns the stroke of a path. Returns NULL if the path has no stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_path_stroke(path: *const usvg::Path) -> *const usvg::Stroke {
     if path.is_null() {
         return std::ptr::null();
@@ -765,7 +767,7 @@ pub extern "C" fn resvg_path_stroke(path: *const usvg::Path) -> *const usvg::Str
 // -----------------------------------------------------------------------------
 
 /// Returns the paint type of a fill.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_paint_type(fill: *const usvg::Fill) -> resvg_paint_type {
     if fill.is_null() {
         return resvg_paint_type::RESVG_PAINT_COLOR;
@@ -780,7 +782,7 @@ pub extern "C" fn resvg_fill_paint_type(fill: *const usvg::Fill) -> resvg_paint_
 }
 
 /// Returns the color of a fill (if it's a solid color).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_color(fill: *const usvg::Fill) -> resvg_color {
     if fill.is_null() {
         return resvg_color { r: 0, g: 0, b: 0, a: 255 };
@@ -793,7 +795,7 @@ pub extern "C" fn resvg_fill_color(fill: *const usvg::Fill) -> resvg_color {
 }
 
 /// Returns the opacity of a fill.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_opacity(fill: *const usvg::Fill) -> f32 {
     if fill.is_null() {
         return 1.0;
@@ -803,7 +805,7 @@ pub extern "C" fn resvg_fill_opacity(fill: *const usvg::Fill) -> f32 {
 }
 
 /// Returns the fill rule.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_get_rule(fill: *const usvg::Fill) -> resvg_fill_rule {
     if fill.is_null() {
         return resvg_fill_rule::RESVG_FILL_NONZERO;
@@ -816,7 +818,7 @@ pub extern "C" fn resvg_fill_get_rule(fill: *const usvg::Fill) -> resvg_fill_rul
 }
 
 /// Returns the linear gradient of a fill. Returns NULL if not a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_linear_gradient(fill: *const usvg::Fill) -> *const usvg::LinearGradient {
     if fill.is_null() {
         return std::ptr::null();
@@ -829,7 +831,7 @@ pub extern "C" fn resvg_fill_linear_gradient(fill: *const usvg::Fill) -> *const 
 }
 
 /// Returns the radial gradient of a fill. Returns NULL if not a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_fill_radial_gradient(fill: *const usvg::Fill) -> *const usvg::RadialGradient {
     if fill.is_null() {
         return std::ptr::null();
@@ -846,7 +848,7 @@ pub extern "C" fn resvg_fill_radial_gradient(fill: *const usvg::Fill) -> *const 
 // -----------------------------------------------------------------------------
 
 /// Returns the paint type of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_paint_type(stroke: *const usvg::Stroke) -> resvg_paint_type {
     if stroke.is_null() {
         return resvg_paint_type::RESVG_PAINT_COLOR;
@@ -861,7 +863,7 @@ pub extern "C" fn resvg_stroke_paint_type(stroke: *const usvg::Stroke) -> resvg_
 }
 
 /// Returns the color of a stroke (if it's a solid color).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_color(stroke: *const usvg::Stroke) -> resvg_color {
     if stroke.is_null() {
         return resvg_color { r: 0, g: 0, b: 0, a: 255 };
@@ -874,7 +876,7 @@ pub extern "C" fn resvg_stroke_color(stroke: *const usvg::Stroke) -> resvg_color
 }
 
 /// Returns the opacity of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_opacity(stroke: *const usvg::Stroke) -> f32 {
     if stroke.is_null() {
         return 1.0;
@@ -884,7 +886,7 @@ pub extern "C" fn resvg_stroke_opacity(stroke: *const usvg::Stroke) -> f32 {
 }
 
 /// Returns the width of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_width(stroke: *const usvg::Stroke) -> f32 {
     if stroke.is_null() {
         return 1.0;
@@ -894,7 +896,7 @@ pub extern "C" fn resvg_stroke_width(stroke: *const usvg::Stroke) -> f32 {
 }
 
 /// Returns the line cap of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_linecap(stroke: *const usvg::Stroke) -> resvg_linecap {
     if stroke.is_null() {
         return resvg_linecap::RESVG_LINECAP_BUTT;
@@ -908,7 +910,7 @@ pub extern "C" fn resvg_stroke_linecap(stroke: *const usvg::Stroke) -> resvg_lin
 }
 
 /// Returns the line join of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_linejoin(stroke: *const usvg::Stroke) -> resvg_linejoin {
     if stroke.is_null() {
         return resvg_linejoin::RESVG_LINEJOIN_MITER;
@@ -923,7 +925,7 @@ pub extern "C" fn resvg_stroke_linejoin(stroke: *const usvg::Stroke) -> resvg_li
 }
 
 /// Returns the miter limit of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_miter_limit(stroke: *const usvg::Stroke) -> f32 {
     if stroke.is_null() {
         return 4.0;
@@ -933,7 +935,7 @@ pub extern "C" fn resvg_stroke_miter_limit(stroke: *const usvg::Stroke) -> f32 {
 }
 
 /// Returns the number of dash values in a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_dasharray_len(stroke: *const usvg::Stroke) -> usize {
     if stroke.is_null() {
         return 0;
@@ -943,7 +945,7 @@ pub extern "C" fn resvg_stroke_dasharray_len(stroke: *const usvg::Stroke) -> usi
 }
 
 /// Returns a dash value at the given index.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_dasharray_at(stroke: *const usvg::Stroke, index: usize) -> f32 {
     if stroke.is_null() {
         return 0.0;
@@ -953,7 +955,7 @@ pub extern "C" fn resvg_stroke_dasharray_at(stroke: *const usvg::Stroke, index: 
 }
 
 /// Returns the dash offset of a stroke.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_dashoffset(stroke: *const usvg::Stroke) -> f32 {
     if stroke.is_null() {
         return 0.0;
@@ -963,7 +965,7 @@ pub extern "C" fn resvg_stroke_dashoffset(stroke: *const usvg::Stroke) -> f32 {
 }
 
 /// Returns the linear gradient of a stroke. Returns NULL if not a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_linear_gradient(stroke: *const usvg::Stroke) -> *const usvg::LinearGradient {
     if stroke.is_null() {
         return std::ptr::null();
@@ -976,7 +978,7 @@ pub extern "C" fn resvg_stroke_linear_gradient(stroke: *const usvg::Stroke) -> *
 }
 
 /// Returns the radial gradient of a stroke. Returns NULL if not a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_stroke_radial_gradient(stroke: *const usvg::Stroke) -> *const usvg::RadialGradient {
     if stroke.is_null() {
         return std::ptr::null();
@@ -993,7 +995,7 @@ pub extern "C" fn resvg_stroke_radial_gradient(stroke: *const usvg::Stroke) -> *
 // -----------------------------------------------------------------------------
 
 /// Returns the ID of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_id(lg: *const usvg::LinearGradient, len: *mut usize) -> *const std::os::raw::c_char {
     if lg.is_null() || len.is_null() {
         return std::ptr::null();
@@ -1005,7 +1007,7 @@ pub extern "C" fn resvg_linear_gradient_id(lg: *const usvg::LinearGradient, len:
 }
 
 /// Returns the x1 coordinate of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_x1(lg: *const usvg::LinearGradient) -> f32 {
     if lg.is_null() { return 0.0; }
     let lg = unsafe { &*lg };
@@ -1013,7 +1015,7 @@ pub extern "C" fn resvg_linear_gradient_x1(lg: *const usvg::LinearGradient) -> f
 }
 
 /// Returns the y1 coordinate of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_y1(lg: *const usvg::LinearGradient) -> f32 {
     if lg.is_null() { return 0.0; }
     let lg = unsafe { &*lg };
@@ -1021,7 +1023,7 @@ pub extern "C" fn resvg_linear_gradient_y1(lg: *const usvg::LinearGradient) -> f
 }
 
 /// Returns the x2 coordinate of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_x2(lg: *const usvg::LinearGradient) -> f32 {
     if lg.is_null() { return 0.0; }
     let lg = unsafe { &*lg };
@@ -1029,7 +1031,7 @@ pub extern "C" fn resvg_linear_gradient_x2(lg: *const usvg::LinearGradient) -> f
 }
 
 /// Returns the y2 coordinate of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_y2(lg: *const usvg::LinearGradient) -> f32 {
     if lg.is_null() { return 0.0; }
     let lg = unsafe { &*lg };
@@ -1037,7 +1039,7 @@ pub extern "C" fn resvg_linear_gradient_y2(lg: *const usvg::LinearGradient) -> f
 }
 
 /// Returns the transform of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_transform(lg: *const usvg::LinearGradient) -> resvg_transform {
     if lg.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1048,7 +1050,7 @@ pub extern "C" fn resvg_linear_gradient_transform(lg: *const usvg::LinearGradien
 }
 
 /// Returns the spread method of a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_spread_method(lg: *const usvg::LinearGradient) -> resvg_spread_method {
     if lg.is_null() {
         return resvg_spread_method::RESVG_SPREAD_PAD;
@@ -1062,7 +1064,7 @@ pub extern "C" fn resvg_linear_gradient_spread_method(lg: *const usvg::LinearGra
 }
 
 /// Returns the number of stops in a linear gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_stops_count(lg: *const usvg::LinearGradient) -> usize {
     if lg.is_null() { return 0; }
     let lg = unsafe { &*lg };
@@ -1070,7 +1072,7 @@ pub extern "C" fn resvg_linear_gradient_stops_count(lg: *const usvg::LinearGradi
 }
 
 /// Returns a stop at the given index.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_linear_gradient_stop_at(
     lg: *const usvg::LinearGradient,
     index: usize,
@@ -1102,7 +1104,7 @@ pub extern "C" fn resvg_linear_gradient_stop_at(
 // -----------------------------------------------------------------------------
 
 /// Returns the ID of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_id(rg: *const usvg::RadialGradient, len: *mut usize) -> *const std::os::raw::c_char {
     if rg.is_null() || len.is_null() {
         return std::ptr::null();
@@ -1114,7 +1116,7 @@ pub extern "C" fn resvg_radial_gradient_id(rg: *const usvg::RadialGradient, len:
 }
 
 /// Returns the cx coordinate of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_cx(rg: *const usvg::RadialGradient) -> f32 {
     if rg.is_null() { return 0.0; }
     let rg = unsafe { &*rg };
@@ -1122,7 +1124,7 @@ pub extern "C" fn resvg_radial_gradient_cx(rg: *const usvg::RadialGradient) -> f
 }
 
 /// Returns the cy coordinate of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_cy(rg: *const usvg::RadialGradient) -> f32 {
     if rg.is_null() { return 0.0; }
     let rg = unsafe { &*rg };
@@ -1130,7 +1132,7 @@ pub extern "C" fn resvg_radial_gradient_cy(rg: *const usvg::RadialGradient) -> f
 }
 
 /// Returns the radius of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_r(rg: *const usvg::RadialGradient) -> f32 {
     if rg.is_null() { return 0.0; }
     let rg = unsafe { &*rg };
@@ -1138,7 +1140,7 @@ pub extern "C" fn resvg_radial_gradient_r(rg: *const usvg::RadialGradient) -> f3
 }
 
 /// Returns the fx coordinate of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_fx(rg: *const usvg::RadialGradient) -> f32 {
     if rg.is_null() { return 0.0; }
     let rg = unsafe { &*rg };
@@ -1146,7 +1148,7 @@ pub extern "C" fn resvg_radial_gradient_fx(rg: *const usvg::RadialGradient) -> f
 }
 
 /// Returns the fy coordinate of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_fy(rg: *const usvg::RadialGradient) -> f32 {
     if rg.is_null() { return 0.0; }
     let rg = unsafe { &*rg };
@@ -1154,7 +1156,7 @@ pub extern "C" fn resvg_radial_gradient_fy(rg: *const usvg::RadialGradient) -> f
 }
 
 /// Returns the transform of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_transform(rg: *const usvg::RadialGradient) -> resvg_transform {
     if rg.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1165,7 +1167,7 @@ pub extern "C" fn resvg_radial_gradient_transform(rg: *const usvg::RadialGradien
 }
 
 /// Returns the spread method of a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_spread_method(rg: *const usvg::RadialGradient) -> resvg_spread_method {
     if rg.is_null() {
         return resvg_spread_method::RESVG_SPREAD_PAD;
@@ -1179,7 +1181,7 @@ pub extern "C" fn resvg_radial_gradient_spread_method(rg: *const usvg::RadialGra
 }
 
 /// Returns the number of stops in a radial gradient.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_stops_count(rg: *const usvg::RadialGradient) -> usize {
     if rg.is_null() { return 0; }
     let rg = unsafe { &*rg };
@@ -1187,7 +1189,7 @@ pub extern "C" fn resvg_radial_gradient_stops_count(rg: *const usvg::RadialGradi
 }
 
 /// Returns a stop at the given index.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_radial_gradient_stop_at(
     rg: *const usvg::RadialGradient,
     index: usize,
@@ -1219,7 +1221,7 @@ pub extern "C" fn resvg_radial_gradient_stop_at(
 // -----------------------------------------------------------------------------
 
 /// Returns the ID of an image.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_id(image: *const usvg::Image, len: *mut usize) -> *const std::os::raw::c_char {
     if image.is_null() || len.is_null() {
         return std::ptr::null();
@@ -1231,7 +1233,7 @@ pub extern "C" fn resvg_image_id(image: *const usvg::Image, len: *mut usize) -> 
 }
 
 /// Returns the transform of an image (same as abs_transform for images).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_transform(image: *const usvg::Image) -> resvg_transform {
     if image.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1242,7 +1244,7 @@ pub extern "C" fn resvg_image_transform(image: *const usvg::Image) -> resvg_tran
 }
 
 /// Returns the absolute transform of an image.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_abs_transform(image: *const usvg::Image) -> resvg_transform {
     if image.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1253,7 +1255,7 @@ pub extern "C" fn resvg_image_abs_transform(image: *const usvg::Image) -> resvg_
 }
 
 /// Returns true if the image is visible.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_is_visible(image: *const usvg::Image) -> bool {
     if image.is_null() {
         return false;
@@ -1263,7 +1265,7 @@ pub extern "C" fn resvg_image_is_visible(image: *const usvg::Image) -> bool {
 }
 
 /// Returns the size of an image.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_size(image: *const usvg::Image) -> resvg_size {
     if image.is_null() {
         return resvg_size { width: 0.0, height: 0.0 };
@@ -1274,7 +1276,7 @@ pub extern "C" fn resvg_image_size(image: *const usvg::Image) -> resvg_size {
 }
 
 /// Returns the kind of an image (JPEG, PNG, GIF, or SVG).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_image_get_kind(image: *const usvg::Image) -> resvg_image_kind {
     if image.is_null() {
         return resvg_image_kind::RESVG_IMAGE_PNG;
@@ -1294,7 +1296,7 @@ pub extern "C" fn resvg_image_get_kind(image: *const usvg::Image) -> resvg_image
 // -----------------------------------------------------------------------------
 
 /// Returns the ID of a text node.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_text_id(text: *const usvg::Text, len: *mut usize) -> *const std::os::raw::c_char {
     if text.is_null() || len.is_null() {
         return std::ptr::null();
@@ -1306,7 +1308,7 @@ pub extern "C" fn resvg_text_id(text: *const usvg::Text, len: *mut usize) -> *co
 }
 
 /// Returns the transform of a text node (same as abs_transform for text).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_text_transform(text: *const usvg::Text) -> resvg_transform {
     if text.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1317,7 +1319,7 @@ pub extern "C" fn resvg_text_transform(text: *const usvg::Text) -> resvg_transfo
 }
 
 /// Returns the absolute transform of a text node.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_text_abs_transform(text: *const usvg::Text) -> resvg_transform {
     if text.is_null() {
         return resvg_transform { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 };
@@ -1328,7 +1330,7 @@ pub extern "C" fn resvg_text_abs_transform(text: *const usvg::Text) -> resvg_tra
 }
 
 /// Returns the bounding box of a text node.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_text_bounding_box(text: *const usvg::Text) -> resvg_rect {
     if text.is_null() {
         return resvg_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
@@ -1340,7 +1342,7 @@ pub extern "C" fn resvg_text_bounding_box(text: *const usvg::Text) -> resvg_rect
 
 /// Returns the flattened paths of a text node as a group.
 /// This provides access to the actual rendered paths after text layout.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn resvg_text_flattened(text: *const usvg::Text) -> *const usvg::Group {
     if text.is_null() {
         return std::ptr::null();
