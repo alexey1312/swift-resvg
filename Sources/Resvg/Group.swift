@@ -177,6 +177,7 @@ public enum BlendMode: UInt32, Sendable {
     case saturation = 13
     case color = 14
     case luminosity = 15
+    case plusLighter = 16
 }
 
 // MARK: - Mask

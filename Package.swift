@@ -12,8 +12,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "CResvg",
-            url: "https://github.com/alexey1312/swift-resvg/releases/download/v0.45.1-swift.15/Resvg.xcframework.zip",
-            checksum: "619252738af3d2f4235a041aa7bd57b14ccfe0b0970b7c32cc0d4d3978c922ef"
+            url: "https://github.com/alexey1312/swift-resvg/releases/download/v0.51.0/Resvg.xcframework.zip",
+            checksum: "28c8699e1db450a71ecb710b703ad1977253d49762b7efa1956c5d59f904c5e5"
         ),
         .target(
             name: "Resvg",
