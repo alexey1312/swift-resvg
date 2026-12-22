@@ -34,11 +34,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: compnerd/gha-setup-swift@v0.5.1
-        with:
-          swift-version: swift-6.4.4-release
-          swift-build: 6.4.4-RELEASE
-
       - uses: actions/checkout@v7
         with:
           lfs: true
@@ -52,6 +47,12 @@ jobs:
       - name: Build Windows libraries
         shell: pwsh
         run: .\Scripts\build-windows.ps1 -ResvgVersion 0.51.0
+
+      # Install Swift after Rust: this action clears PATH, and a later PATH change loses `swift`.
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
 
       - run: swift build -v
 
