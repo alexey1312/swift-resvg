@@ -1,6 +1,6 @@
 # swift-resvg
 
-Swift bindings for [resvg](https://github.com/RazrFalcon/resvg) — a high-quality SVG rendering library.
+Swift bindings for [resvg](https://github.com/linebender/resvg) — a high-quality SVG rendering library.
 
 Uses [SE-0482](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0482-swiftpm-static-library-binary-target-non-apple-platforms.md) artifact bundles for cross-platform static library distribution.
 
@@ -23,7 +23,7 @@ Or with a specific version tag:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/alexey1312/swift-resvg.git", from: "0.45.1"),
+    .package(url: "https://github.com/alexey1312/swift-resvg.git", from: "0.51.0"),
 ]
 ```
 
@@ -84,13 +84,13 @@ To rebuild the static libraries:
 
 ```bash
 # Build all platforms (requires Rust + Docker)
-./Scripts/build.sh 0.45.1
+./Scripts/build.sh 0.51.0
 
 # Build macOS only
-./Scripts/build.sh 0.45.1 --macos
+./Scripts/build.sh 0.51.0 --macos
 
 # Build Linux only (via Docker)
-./Scripts/build.sh 0.45.1 --linux
+./Scripts/build.sh 0.51.0 --linux
 ```
 
 ## Creating a Release

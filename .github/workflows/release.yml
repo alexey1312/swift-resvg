@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version number (e.g., 0.45.1 or 0.45.1-swift.2)"
+        description: "Version number (e.g., 0.51.0 or 0.51.0-swift.2)"
         required: true
       rebuild:
         description: "Rebuild libraries before release"
@@ -25,7 +25,7 @@ jobs:
     if: ${{ github.event.inputs.rebuild == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           lfs: true
 
@@ -44,7 +44,7 @@ jobs:
         run: ./Scripts/build.sh "${{ env.RESVG_VERSION }}" --macos
 
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macos-universal
           path: resvg.artifactbundle/macos-universal/libresvg.a
@@ -56,15 +56,15 @@ jobs:
     if: ${{ github.event.inputs.rebuild == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           lfs: true
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Extract resvg version
         run: |
@@ -76,19 +76,19 @@ jobs:
         run: ./Scripts/build.sh "${{ env.RESVG_VERSION }}" --linux
 
       - name: Upload Linux x86_64 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-x86_64
           path: resvg.artifactbundle/linux-x86_64/libresvg.a
 
       - name: Upload Linux aarch64 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-aarch64
           path: resvg.artifactbundle/linux-aarch64/libresvg.a
 
       - name: Upload header
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: include
           path: resvg.artifactbundle/include/
@@ -100,7 +100,7 @@ jobs:
     if: ${{ github.event.inputs.rebuild == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           lfs: true
 
@@ -121,7 +121,7 @@ jobs:
         run: .\Scripts\build-windows.ps1 -ResvgVersion $env:RESVG_VERSION
 
       - name: Upload Windows x86_64 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-x86_64
           path: |
@@ -129,7 +129,7 @@ jobs:
             resvg.artifactbundle/windows-x86_64/resvg.lib
 
       - name: Upload Windows aarch64 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-aarch64
           path: |
@@ -144,7 +144,7 @@ jobs:
     if: always() && (github.event.inputs.rebuild != 'true' || (needs.build-macos.result == 'success' && needs.build-linux.result == 'success' && needs.build-windows.result == 'success'))
     steps:
       - name: Checkout main
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -154,7 +154,7 @@ jobs:
         run: |
           VERSION="${{ github.event.inputs.version }}"
           if [[ "$VERSION" == v* ]]; then
-            echo "Error: Version should not start with 'v'. Use format: 0.45.1 or 0.45.1-swift.2"
+            echo "Error: Version should not start with 'v'. Use format: 0.51.0 or 0.51.0-swift.2"
             exit 1
           fi
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-swift\.[0-9]+)?$ ]]; then
@@ -167,42 +167,42 @@ jobs:
 
       - name: Download macOS artifact
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: macos-universal
           path: resvg.artifactbundle/macos-universal/
 
       - name: Download Linux x86_64 artifact
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-x86_64
           path: resvg.artifactbundle/linux-x86_64/
 
       - name: Download Linux aarch64 artifact
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-aarch64
           path: resvg.artifactbundle/linux-aarch64/
 
       - name: Download headers
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: include
           path: resvg.artifactbundle/include/
 
       - name: Download Windows x86_64 artifact
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-x86_64
           path: resvg.artifactbundle/windows-x86_64/
 
       - name: Download Windows aarch64 artifact
         if: ${{ github.event.inputs.rebuild == 'true' }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-aarch64
           path: resvg.artifactbundle/windows-aarch64/
@@ -316,7 +316,7 @@ jobs:
           git push origin "v${{ env.VERSION }}"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}
           name: v${{ env.VERSION }}

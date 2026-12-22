@@ -16,17 +16,17 @@ swift test --filter SvgRasterizerTests/rasterizeSimpleSvg
 swift test --filter TreeTraversalTests/createSvgTree
 
 # Rebuild static libraries (requires Rust + Docker for Linux)
-./Scripts/build.sh 0.45.1           # All platforms
-./Scripts/build.sh 0.45.1 --macos   # macOS only
-./Scripts/build.sh 0.45.1 --linux   # Linux only (via Docker)
+./Scripts/build.sh 0.51.0           # All platforms
+./Scripts/build.sh 0.51.0 --macos   # macOS only
+./Scripts/build.sh 0.51.0 --linux   # Linux only (via Docker)
 
 # Rebuild Windows libraries (requires Rust on Windows)
-# .\Scripts\build-windows.ps1 0.45.1
+# .\Scripts\build-windows.ps1 0.51.0
 ```
 
 ## Architecture
 
-Swift bindings for [resvg](https://github.com/RazrFalcon/resvg) (Rust SVG renderer) using SE-0482 artifact bundles for static library distribution.
+Swift bindings for [resvg](https://github.com/linebender/resvg) (Rust SVG renderer) using SE-0482 artifact bundles for static library distribution.
 
 **Package structure:**
 - `CResvg` - Binary target containing prebuilt static libraries via `resvg.artifactbundle/`
